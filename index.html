@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Circle Timing Game</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0ff;
+            --success: #0f0;
+            --danger: #f00;
+            --bg-grad-1: #0b0c10;
+            --bg-grad-2: #1f2833;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: linear-gradient(135deg, var(--bg-grad-1), var(--bg-grad-2));
+            color: #fff;
+            font-family: 'Montserrat', sans-serif;
+            touch-action: none;
+        }
+
+        /* Glassmorphism Classes */
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        /* UI Containers */
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .screen {
+            pointer-events: auto;
+            padding: 30px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.9);
+            position: absolute;
+        }
+
+        h1 {
+            margin-top: 0;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px var(--primary);
+            color: #fff;
+        }
+
+        h2 {
+            font-weight: 700;
+            color: var(--primary);
+            text-shadow: 0 0 5px rgba(0, 255, 255, 0.5);
+        }
+
+        /* Character Grid */
+        .char-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .char-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            padding: 10px;
+            border-radius: 15px;
+        }
+
+        .char-card:hover, .char-card:active {
+            transform: scale(1.1);
+            background: rgba(0, 255, 255, 0.1);
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.3);
+        }
+
+        .char-img-wrap {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 2px solid var(--primary);
+            box-shadow: 0 0 10px var(--primary);
+            background: #222;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 24px;
+            color: #555;
+        }
+
+        .char-img-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .char-name {
+            margin-top: 8px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        /* HUD */
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            font-size: 18px;
+            font-weight: 700;
+            text-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
+            pointer-events: auto;
+        }
+
+        .hud-box {
+            padding: 10px 20px;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .hud-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            color: #aaa;
+        }
+
+        /* Buttons */
+        .btn {
+            background: linear-gradient(45deg, #00f2fe, #4facfe);
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            color: white;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 900;
+            font-size: 16px;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.5);
+            transition: transform 0.1s, box-shadow 0.1s;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 0 5px rgba(0, 242, 254, 0.5);
+        }
+
+        #gameCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+        }
+
+        .score-display {
+            font-size: 48px;
+            font-weight: 900;
+            color: var(--success);
+            text-shadow: 0 0 20px var(--success);
+            margin: 10px 0;
+        }
+
+        .level-warning {
+            color: #ff9900;
+            font-size: 14px;
+            margin-top: 10px;
+            font-weight: bold;
+            text-shadow: 0 0 5px #ff9900;
+            height: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui-layer">
+        <!-- Main Menu -->
+        <div id="menu-screen" class="screen glass">
+            <h1>Circle Game</h1>
+            <h2>Обери героя</h2>
+            <div class="char-grid" id="char-grid">
+                <!-- Injected via JS -->
+            </div>
+        </div>
+
+        <!-- HUD -->
+        <div id="hud" class="hidden">
+            <div class="hud-box glass">
+                <span class="hud-label">Очки</span>
+                <span id="score-val">0</span>
+            </div>
+            <div class="hud-box glass">
+                <span class="hud-label">Рекорд</span>
+                <span id="highscore-val">0</span>
+            </div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="game-over-screen" class="screen glass hidden">
+            <h1>Гра Закінчена</h1>
+            <div>Твій результат:</div>
+            <div class="score-display" id="final-score">0</div>
+            <div class="level-warning" id="death-reason"></div>
+            <button class="btn" onclick="restartGame()">Restart</button>
+            <button class="btn" style="background: linear-gradient(45deg, #ff0844, #ffb199); margin-top: 10px; box-shadow: 0 0 15px rgba(255,8,68,0.5);" onclick="showMenu()">Змінити героя</button>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // UI Elements
+        const menuScreen = document.getElementById('menu-screen');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const hud = document.getElementById('hud');
+        const scoreVal = document.getElementById('score-val');
+        const highscoreVal = document.getElementById('highscore-val');
+        const finalScore = document.getElementById('final-score');
+        const charGrid = document.getElementById('char-grid');
+        const deathReason = document.getElementById('death-reason');
+
+        // Game Constants & State
+        const HEROES = ['Tito', 'Smartik', 'Junior', 'Fil', 'Milka', 'Bark'];
+        const loadedImages = {};
+        
+        let state = 'menu'; // menu, playing, gameover
+        let score = 0;
+        let highscore = localStorage.getItem('circleTimingRecord') || 0;
+        let activeHeroName = null;
+        
+        highscoreVal.innerText = highscore;
+
+        // Core Objects
+        let track = { cx: 0, cy: 0, radius: 0 };
+        let hero = { angle: 0, radius: 25, baseSpeed: 0.03, currentSpeed: 0.03 };
+        
+        let target = { angle: 0, width: Math.PI / 3, speed: 0 };
+        let fakeTarget = { active: false, angle: 0, width: Math.PI / 4, speed: 0 };
+        
+        let hasEnteredZone = false;
+        let animationFrameId;
+        let particles = [];
+        let timeOffset = 0;
+
+        // --- Initialization & Resizing ---
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            track.cx = canvas.width / 2;
+            track.cy = canvas.height / 2;
+            track.radius = Math.min(canvas.width, canvas.height) * 0.35;
+            if(track.radius < 100) track.radius = 100;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // --- Asset Loading ---
+        HEROES.forEach(name => {
+            const img = new Image();
+            img.src = `${name}.png`; // Offline relative loading
+            loadedImages[name] = img;
+
+            // Build UI
+            const card = document.createElement('div');
+            card.className = 'char-card';
+            card.onclick = () => startGame(name);
+            
+            const imgWrap = document.createElement('div');
+            imgWrap.className = 'char-img-wrap';
+            
+            const imgEl = document.createElement('img');
+            imgEl.src = `${name}.png`;
+            imgEl.alt = name;
+            
+            // Fallback to text initial if image fails
+            imgEl.onerror = () => {
+                imgEl.style.display = 'none';
+                imgWrap.innerText = name[0];
+                imgWrap.style.background = `hsl(${Math.random() * 360}, 70%, 20%)`;
+            };
+            
+            const nameEl = document.createElement('div');
+            nameEl.className = 'char-name';
+            nameEl.innerText = name;
+            
+            imgWrap.appendChild(imgEl);
+            card.appendChild(imgWrap);
+            card.appendChild(nameEl);
+            charGrid.appendChild(card);
+        });
+
+        // --- Math Helpers ---
+        function angleDiff(a, b) {
+            let diff = (b - a + Math.PI) % (Math.PI * 2) - Math.PI;
+            return diff < -Math.PI ? diff + Math.PI * 2 : diff;
+        }
+
+        function createParticles(x, y, color) {
+            for(let i=0; i<15; i++) {
+                particles.push({
+                    x: x, y: y,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: (Math.random() - 0.5) * 10,
+                    life: 1,
+                    color: color
+                });
+            }
+        }
+
+        // --- Game Logic ---
+        function startGame(heroName) {
+            activeHeroName = heroName;
+            menuScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            hud.classList.remove('hidden');
+            
+            score = 0;
+            scoreVal.innerText = score;
+            hero.angle = -Math.PI / 2; // Start top
+            hero.baseSpeed = 0.035;
+            
+            spawnTarget();
+            fakeTarget.active = false;
+            
+            state = 'playing';
+            particles = [];
+            timeOffset = 0;
+            
+            cancelAnimationFrame(animationFrameId);
+            gameLoop();
+        }
+
+        function restartGame() {
+            startGame(activeHeroName);
+        }
+
+        function showMenu() {
+            gameOverScreen.classList.add('hidden');
+            hud.classList.add('hidden');
+            menuScreen.classList.remove('hidden');
+            state = 'menu';
+        }
+
+        function spawnTarget() {
+            hasEnteredZone = false;
+            
+            // Randomize target position far from hero
+            let newAngle;
+            do {
+                newAngle = Math.random() * Math.PI * 2;
+            } while (Math.abs(angleDiff(hero.angle, newAngle)) < Math.PI / 2);
+            target.angle = newAngle;
+
+            // Complexity: Shrink target size based on score
+            target.width = Math.max(Math.PI / 10, (Math.PI / 3) - (score * 0.015));
+
+            // Complexity Level 20+: Target moves
+            if (score >= 20) {
+                target.speed = (Math.random() < 0.5 ? 1 : -1) * (0.01 + Math.random() * 0.01);
+            } else {
+                target.speed = 0;
+            }
+
+            // Complexity Level 30+: Fake target appears
+            if (score >= 30 && Math.random() > 0.4) {
+                fakeTarget.active = true;
+                do {
+                    fakeTarget.angle = Math.random() * Math.PI * 2;
+                } while (
+                    Math.abs(angleDiff(target.angle, fakeTarget.angle)) < target.width + 0.5 ||
+                    Math.abs(angleDiff(hero.angle, fakeTarget.angle)) < Math.PI / 2
+                );
+                fakeTarget.width = target.width;
+                fakeTarget.speed = target.speed * (Math.random() > 0.5 ? -1 : 1.5);
+            } else {
+                fakeTarget.active = false;
+            }
+        }
+
+        function handleTap() {
+            if (state !== 'playing') return;
+
+            let diffReal = Math.abs(angleDiff(hero.angle, target.angle));
+            let inRealZone = diffReal <= target.width / 2;
+
+            let inFakeZone = false;
+            if (fakeTarget.active) {
+                let diffFake = Math.abs(angleDiff(hero.angle, fakeTarget.angle));
+                inFakeZone = diffFake <= fakeTarget.width / 2;
+            }
+
+            if (inRealZone && !inFakeZone) {
+                // SUCCESS
+                score++;
+                scoreVal.innerText = score;
+                
+                // Visual effect
+                let hx = track.cx + track.radius * Math.cos(hero.angle);
+                let hy = track.cy + track.radius * Math.sin(hero.angle);
+                createParticles(hx, hy, '#0f0');
+
+                // Increase complexity
+                hero.baseSpeed += 0.0015;
+                
+                spawnTarget();
+            } else {
+                // FAIL: Missed or tapped fake
+                if(inFakeZone) {
+                    die("Торкнувся фальшивої зони!");
+                } else {
+                    die("Натиснув невчасно!");
+                }
+            }
+        }
+
+        // Event Listeners for Interaction
+        window.addEventListener('mousedown', handleTap);
+        window.addEventListener('touchstart', (e) => {
+            if(e.touches.length > 0 && state === 'playing') {
+                e.preventDefault();
+                handleTap();
+            }
+        }, {passive: false});
+
+        function die(reasonMsg) {
+            state = 'gameover';
+            
+            // Visual effect
+            let hx = track.cx + track.radius * Math.cos(hero.angle);
+            let hy = track.cy + track.radius * Math.sin(hero.angle);
+            createParticles(hx, hy, '#f00');
+
+            if (score > highscore) {
+                highscore = score;
+                localStorage.setItem('circleTimingRecord', highscore);
+                highscoreVal.innerText = highscore;
+            }
+            
+            setTimeout(() => {
+                finalScore.innerText = score;
+                deathReason.innerText = reasonMsg;
+                hud.classList.add('hidden');
+                gameOverScreen.classList.remove('hidden');
+            }, 500);
+        }
+
+        // --- Render Loop ---
+        function gameLoop() {
+            if (state === 'playing' || particles.length > 0) {
+                update();
+                draw();
+            }
+            if (state !== 'menu') {
+                animationFrameId = requestAnimationFrame(gameLoop);
+            }
+        }
+
+        function update() {
+            if (state === 'playing') {
+                timeOffset += 0.05;
+
+                // Dynamic Speed Fluctuations at high score (Complexity Level 40+)
+                if(score >= 40) {
+                    hero.currentSpeed = hero.baseSpeed + Math.sin(timeOffset) * 0.015;
+                } else {
+                    hero.currentSpeed = hero.baseSpeed;
+                }
+
+                // Move Hero
+                hero.angle = (hero.angle + hero.currentSpeed) % (Math.PI * 2);
+
+                // Move Targets
+                if (target.speed !== 0) {
+                    target.angle = (target.angle + target.speed) % (Math.PI * 2);
+                }
+                if (fakeTarget.active && fakeTarget.speed !== 0) {
+                    fakeTarget.angle = (fakeTarget.angle + fakeTarget.speed) % (Math.PI * 2);
+                }
+
+                // Missed Zone Logic: if entered green zone and left without tapping
+                let diffReal = angleDiff(hero.angle, target.angle);
+                let inRealZone = Math.abs(diffReal) <= target.width / 2;
+
+                if (inRealZone) {
+                    hasEnteredZone = true;
+                } else if (hasEnteredZone) {
+                    // Left the zone without tapping
+                    die("Пропустив зону!");
+                }
+            }
+
+            // Update particles
+            for(let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= 0.05;
+                if(p.life <= 0) particles.splice(i, 1);
+            }
+        }
+
+        function draw() {
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Background glow effect dynamically
+            let gradient = ctx.createRadialGradient(track.cx, track.cy, track.radius*0.5, track.cx, track.cy, track.radius*2);
+            gradient.addColorStop(0, 'rgba(0, 255, 255, 0.05)');
+            gradient.addColorStop(1, 'transparent');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Main Track
+            ctx.beginPath();
+            ctx.arc(track.cx, track.cy, track.radius, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+            ctx.lineWidth = 10;
+            ctx.stroke();
+
+            // Draw Real Target
+            drawArcSegment(target.angle, target.width, '#0f0', 20, 15);
+
+            // Draw Fake Target
+            if (fakeTarget.active) {
+                drawArcSegment(fakeTarget.angle, fakeTarget.width, '#f00', 20, 15);
+            }
+
+            // Draw Hero
+            let hx = track.cx + track.radius * Math.cos(hero.angle);
+            let hy = track.cy + track.radius * Math.sin(hero.angle);
+            
+            ctx.save();
+            ctx.translate(hx, hy);
+            
+            // Hero Glow
+            ctx.beginPath();
+            ctx.arc(0, 0, hero.radius, 0, Math.PI * 2);
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = '#0ff';
+            ctx.fillStyle = '#222';
+            ctx.fill();
+
+            // Hero Image/Fallback
+            ctx.clip(); // Clip to circle
+            const img = loadedImages[activeHeroName];
+            if (img && img.complete && img.naturalWidth !== 0) {
+                // Rotate image slightly based on angle for dynamic feel
+                ctx.rotate(hero.angle + Math.PI/2);
+                ctx.drawImage(img, -hero.radius, -hero.radius, hero.radius * 2, hero.radius * 2);
+            } else {
+                ctx.fillStyle = '#0ff';
+                ctx.fill();
+                ctx.fillStyle = '#000';
+                ctx.font = 'bold 24px Montserrat';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(activeHeroName ? activeHeroName[0] : '?', 0, 0);
+            }
+            ctx.restore();
+
+            // Draw Particles
+            particles.forEach(p => {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 4 * p.life, 0, Math.PI*2);
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.life;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = p.color;
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            });
+        }
+
+        function drawArcSegment(angle, width, color, blur, lineWidth) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(track.cx, track.cy, track.radius, angle - width / 2, angle + width / 2);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = lineWidth;
+            ctx.lineCap = 'round';
+            ctx.shadowBlur = blur;
+            ctx.shadowColor = color;
+            ctx.stroke();
+            
+            // Inner intensity
+            ctx.lineWidth = lineWidth * 0.4;
+            ctx.strokeStyle = '#fff';
+            ctx.shadowBlur = blur * 2;
+            ctx.stroke();
+            ctx.restore();
+        }
+    </script>
+</body>
+</html>
