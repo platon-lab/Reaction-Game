@@ -94,6 +94,18 @@
             grid-template-columns: repeat(3, 1fr);
             gap: 15px;
             margin-top: 20px;
+            max-height: 50vh; /* Додано для зручного прокручування списку героїв */
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        /* Стилізація скроллбару для сітки героїв */
+        .char-grid::-webkit-scrollbar {
+            width: 6px;
+        }
+        .char-grid::-webkit-scrollbar-thumb {
+            background: rgba(0, 255, 255, 0.3);
+            border-radius: 10px;
         }
 
         .char-card {
@@ -268,8 +280,13 @@
         const charGrid = document.getElementById('char-grid');
         const deathReason = document.getElementById('death-reason');
 
-        // Game Constants & State
-        const HEROES = ['Tito', 'Smartik', 'Junior', 'Fil', 'Milka', 'Bark'];
+        // Game Constants & State + 16 нових героїв
+        const HEROES = [
+            'Tito', 'Smartik', 'Junior', 'Fil', 'Milka', 'Bark',
+            'Persik', 'Spike', 'Alyonka', 'Lilu', 'Manya', 'Liza', 
+            'Grivna', 'Ben', 'Goldi', 'Raf', 'Veles', 'Masha', 
+            'Brilliantik', 'Richik', 'Shunya', 'Baks'
+        ];
         const loadedImages = {};
         
         let state = 'menu'; // menu, playing, gameover
